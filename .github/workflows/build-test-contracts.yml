@@ -16,8 +16,7 @@ jobs:
     name: Build and Store Binaries
     runs-on: ubuntu-latest # This does not use core because it does not work on core
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -26,10 +25,20 @@ jobs:
           chmod +x scripts/build-test-contracts.sh
           ./scripts/build-test-contracts.sh
 
+      - name: Mint PR bot token
+        id: pr-bot-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.DUSK_CI_PR_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.DUSK_CI_PR_BOT_PRIVATE_KEY }}
+          repositories: contracts
+          permission-contents: write
+          permission-pull-requests: write
+
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v6
         with:
-          token: ${{ secrets.BUILD_TEST_CONTRACTS_TOKEN }}
+          token: ${{ steps.pr-bot-token.outputs.token }}
           commit-message: "chore: update test contract binaries"
           branch: update-test-contract-binaries
           delete-branch: true
